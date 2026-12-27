@@ -93,6 +93,26 @@ func TestRunUnknownCommandIsUsageError(t *testing.T) {
 	}
 }
 
+func TestReadmeUsageMatchesHelp(t *testing.T) {
+	readme, err := os.ReadFile(filepath.Join("..", "..", "README.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	text := strings.ReplaceAll(string(readme), "\r\n", "\n")
+	_, block, ok := strings.Cut(text, "\n## Usage\n\n```\n")
+	if !ok {
+		t.Fatal("README.md: missing fenced code block under ## Usage")
+	}
+	got, _, ok := strings.Cut(block, "\n```\n")
+	if !ok {
+		t.Fatal("README.md: missing closing fence for the Usage block")
+	}
+	if got+"\n" != usage {
+		t.Fatalf("README.md Usage block:\n%s\n\nCopy this --help output into the Usage block:\n%s", got, usage)
+	}
+}
+
 func TestRunTopLevelHelpListsCommands(t *testing.T) {
 	for _, argv := range [][]string{{"--help"}, {"-h"}} {
 		code, stdout, _ := run(t, t.TempDir(), argv, "")
